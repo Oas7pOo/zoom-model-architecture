@@ -1,0 +1,4 @@
+interface:
+  display_name: "模型架构缩放地图"
+  short_description: "把论文或代码画成可缩放的连续模型地图，点进矩阵追踪一个数的来源"
+  default_prompt: "用 $zoom-model-architecture 把这篇论文的模型做成一张可缩放的 HTML 地图，跟随一个输入走到输出。"

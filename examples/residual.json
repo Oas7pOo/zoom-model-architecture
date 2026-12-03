@@ -1,0 +1,431 @@
+{
+  "version": 1,
+  "title": "一个带残差的分类器",
+  "summary": "两项输入读数先经过特征变换，再加回原始读数，最后得到每个样本的两个类别概率。",
+  "input": "x",
+  "inputCaption": "样本 1 的两个读数是 2 和 1。",
+  "exampleNote": "独立教学模型。矩阵中的数字由随包参考代码计算，B 表示样本数量。",
+  "groups": [
+    {
+      "id": "in",
+      "label": "模型输入"
+    },
+    {
+      "id": "block",
+      "label": "残差块"
+    },
+    {
+      "id": "mix",
+      "label": "特征变换",
+      "parent": "block"
+    },
+    {
+      "id": "merge",
+      "label": "残差相加",
+      "parent": "block"
+    },
+    {
+      "id": "head",
+      "label": "分类头"
+    }
+  ],
+  "sources": [
+    {
+      "id": "code",
+      "title": "随包示例 residual_model.py",
+      "locator": "WEIGHT、READOUT、forward() 和 row_softmax()。X 有 B 行，每行两项特征。"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "x",
+      "label": "原始读数 X",
+      "group": "in",
+      "at": [
+        0,
+        0
+      ],
+      "op": "input",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "特征"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "特征 1",
+        "特征 2"
+      ],
+      "inputs": [],
+      "ref": "code",
+      "status": "example",
+      "why": "每个样本提供两个数。这份输入同时送入线性投影和残差支路。",
+      "cell": [
+        0,
+        0
+      ],
+      "values": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "w",
+      "label": "投影权重 W",
+      "group": "mix",
+      "at": [
+        1,
+        1
+      ],
+      "op": "param",
+      "shape": [
+        2,
+        2
+      ],
+      "axes": [
+        "输入特征",
+        "输出特征"
+      ],
+      "rows": [
+        "特征 1",
+        "特征 2"
+      ],
+      "cols": [
+        "特征 1",
+        "特征 2"
+      ],
+      "inputs": [],
+      "ref": "code",
+      "status": "example",
+      "why": "每列定义一个新的特征如何组合输入。这是示例代码中的固定权重。",
+      "cell": [
+        0,
+        0
+      ],
+      "values": [
+        [
+          1,
+          -1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "h",
+      "label": "线性投影 H",
+      "group": "mix",
+      "at": [
+        1,
+        0
+      ],
+      "op": "mm",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "特征"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "特征 1",
+        "特征 2"
+      ],
+      "inputs": [
+        {
+          "id": "x",
+          "label": "输入行",
+          "role": "data"
+        },
+        {
+          "id": "w",
+          "label": "权重列",
+          "role": "param",
+          "ports": [
+            "top",
+            "bottom"
+          ]
+        }
+      ],
+      "ref": "code",
+      "status": "example",
+      "why": "选 X 的一行和 W 的一列相乘求和。第二个输出特征比较这两项读数。",
+      "cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "a",
+      "label": "激活 A",
+      "group": "mix",
+      "at": [
+        2,
+        0
+      ],
+      "op": "relu",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "特征"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "特征 1",
+        "特征 2"
+      ],
+      "inputs": [
+        {
+          "id": "h",
+          "label": "ReLU",
+          "role": "data"
+        }
+      ],
+      "ref": "code",
+      "status": "example",
+      "why": "把负值置零，正值原样传递。样本 1 的第二个特征在这里变为零。",
+      "cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "r",
+      "label": "残差输出 R",
+      "group": "merge",
+      "at": [
+        3,
+        0
+      ],
+      "op": "add",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "特征"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "特征 1",
+        "特征 2"
+      ],
+      "inputs": [
+        {
+          "id": "a",
+          "label": "加更新量",
+          "role": "data"
+        },
+        {
+          "id": "x",
+          "label": "加回原值",
+          "role": "skip",
+          "ports": [
+            "top",
+            "top"
+          ],
+          "via": [
+            [
+              0,
+              -0.88
+            ],
+            [
+              3,
+              -0.88
+            ]
+          ]
+        }
+      ],
+      "ref": "code",
+      "status": "example",
+      "why": "对齐同一样本的同一列，将原始读数加回经过激活的特征。",
+      "cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "c",
+      "label": "读出权重 C",
+      "group": "head",
+      "at": [
+        4,
+        1
+      ],
+      "op": "param",
+      "shape": [
+        2,
+        2
+      ],
+      "axes": [
+        "输入特征",
+        "类别"
+      ],
+      "rows": [
+        "特征 1",
+        "特征 2"
+      ],
+      "cols": [
+        "类别 A",
+        "类别 B"
+      ],
+      "inputs": [],
+      "ref": "code",
+      "status": "example",
+      "why": "每一列读取一组特征，得到对应类别的分数。",
+      "cell": [
+        0,
+        0
+      ],
+      "values": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "s",
+      "label": "类别分数 S",
+      "group": "head",
+      "at": [
+        4,
+        0
+      ],
+      "op": "mm",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "类别"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "类别 A",
+        "类别 B"
+      ],
+      "inputs": [
+        {
+          "id": "r",
+          "label": "特征行",
+          "role": "data"
+        },
+        {
+          "id": "c",
+          "label": "权重列",
+          "role": "param",
+          "ports": [
+            "top",
+            "bottom"
+          ]
+        }
+      ],
+      "ref": "code",
+      "status": "example",
+      "why": "分类头把残差块的两个特征转成两个类别的分数。",
+      "cell": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "p",
+      "label": "分类概率 P",
+      "group": "head",
+      "at": [
+        5,
+        0
+      ],
+      "op": "softmax",
+      "shape": [
+        "B",
+        2
+      ],
+      "axes": [
+        "样本",
+        "类别"
+      ],
+      "rows": [
+        "样本 1",
+        "样本 2"
+      ],
+      "cols": [
+        "类别 A",
+        "类别 B"
+      ],
+      "inputs": [
+        {
+          "id": "s",
+          "label": "按行归一化",
+          "role": "data"
+        }
+      ],
+      "ref": "code",
+      "status": "example",
+      "why": "在同一样本的两个分数之间分配总量为 1 的概率。",
+      "cell": [
+        0,
+        1
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "class",
+      "label": "样本 1 · 类别 B",
+      "steps": [
+        "x",
+        "h",
+        "a",
+        "r",
+        "s",
+        "p"
+      ],
+      "out": "p",
+      "readout": [
+        0,
+        1
+      ],
+      "caption": "样本 1 属于类别 B 的教学概率。",
+      "view": "bars"
+    }
+  ]
+}
